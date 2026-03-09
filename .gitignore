@@ -1,3 +1,19 @@
+# Build output
+build/
+out/
+cmake-build-*/
+
+# IDE files
+.vs/
+*.user
+*.suo
+
+# Compiled objects
+*.obj
+*.o
+*.exe
+*.pdb
+
 # Squad: ignore runtime state (logs, inbox, sessions)
 .squad/orchestration-log/
 .squad/log/
