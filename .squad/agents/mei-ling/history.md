@@ -69,6 +69,34 @@ Initial setup complete.
 
 **Next Task:** Await Otacon's CMakeLists.txt scaffold with SDL2 + ImGui integrated. Then implement `src/editor/editor_window.h/.cpp` minimal proof-of-concept.
 
+### 2026-03-09: Editor PoC — Dear ImGui + SDL2 Integration
+
+**What was done:**
+- Added SDL2 (release-2.30.10) and Dear ImGui (v1.91.6) via FetchContent in root CMakeLists.txt
+- Created imgui CMake target manually (imgui has no CMakeLists.txt — 7 source files + backends)
+- Built `src/editor/editor_window.h/.cpp` with pimpl pattern (std::unique_ptr<Impl>)
+- Updated `src/app/main.cpp` to launch editor window directly
+- SDL2 built as static library (SDL_SHARED=OFF, SDL_STATIC=ON)
+
+**Key Files:**
+- `CMakeLists.txt` — FetchContent for SDL2 + ImGui, imgui library target
+- `src/editor/editor_window.h` — EditorWindow class (init/run/shutdown)
+- `src/editor/editor_window.cpp` — SDL2 + ImGui integration, event loop
+- `src/editor/CMakeLists.txt` — snake_editor links imgui + SDL2::SDL2-static
+- `src/app/main.cpp` — launches EditorWindow
+
+**API Notes:**
+- ImGui v1.91.6: `ImGui_ImplSDLRenderer2_RenderDrawData()` takes 2 args (draw_data, renderer) — not 1 like older versions
+- Must `#define SDL_MAIN_HANDLED` before including SDL.h to avoid main() redefinition
+- Call `SDL_SetMainReady()` before `SDL_Init()` when using SDL_MAIN_HANDLED
+- FetchContent_Populate used for imgui (deprecated in CMake 4.x but required for CMake 3.20+ target)
+
+**Architecture Patterns:**
+- Pimpl idiom keeps SDL/ImGui headers out of the public editor_window.h interface
+- EditorWindow owns the SDL window + renderer + ImGui context lifecycle
+- Event loop: SDL_PollEvent → ImGui frame → render → present (standard immediate-mode pattern)
+- Dark background color (45, 45, 48) matches VS-style dark theme
+
 ### 2026-03-09: Team Status Update (Cross-Agent)
 - **Otacon (Lead) completed:** Full CMake scaffold with C++17, modular libs (game_core, editor), GoogleTest via FetchContent, build verified.
 - **Implication:** GUI framework decision ready for CMakeLists.txt integration. Meryl & Gray Fox can proceed in parallel on game model and tests while Otacon integrates SDL2 + ImGui.
