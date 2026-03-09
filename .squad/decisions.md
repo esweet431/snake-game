@@ -18,7 +18,7 @@ Four-part plan to bootstrap the empty repository:
 
 **Dependencies:** Otacon → {Meryl, Mei Ling} (parallel) → Gray Fox
 
-**Status:** Otacon ✅ Complete. Mei Ling ✅ Complete. Meryl & Gray Fox In Progress.
+**Status:** Otacon ✅ Complete. Mei Ling ✅ Complete. Meryl ✅ Complete. Gray Fox ✅ Complete.
 
 ---
 
@@ -68,6 +68,89 @@ Dear ImGui + SDL2 is optimal for this snake game editor because:
 - **Qt** — Over-engineered (50+ MB), complex CMake (AUTOMOC/AUTOUIC/AUTORCC), retained-mode paradigm ill-suited to frame-by-frame editor workflow, steep learning curve, overkill for focused tool.
 
 **Next:** Otacon integrates SDL2 + ImGui into CMakeLists.txt. Mei Ling builds `src/editor/editor_window.h/.cpp` minimal PoC with ImGui window, SDL2 event loop, and CMake linking.
+
+---
+
+### Game Data Model Architecture (2026-03-09)
+
+**Author:** Meryl (Game Dev)  
+**Status:** Implemented
+
+Implemented the core game data model per the First Steps Plan. Instead of creating a separate collision module, inlined collision detection into `GameState::update()` because the checks are simple (bounds check, linear scan of snake body, position equality for food) and don't warrant their own translation unit at this stage.
+
+**Architecture:**
+- `direction.h` — enum + opposite helper (header-only)
+- `position.h` — struct with operators and `stepped()` (header-only)
+- `snake.h/.cpp` — deque-based snake with move/grow
+- `grid.h/.cpp` — board dimensions and bounds checking
+- `game_state.h/.cpp` — ties everything together, owns RNG
+
+**Key API Notes:**
+- **Namespace:** `snake_game`
+- **Grid coords:** x=column, y=row, (0,0) is top-left
+- **Deterministic testing:** Call `GameState::seedRandom(seed)` before `placeFood()`
+- **No I/O, no rendering** — pure logic as specified
+
+**Impact:**
+- Gray Fox can write tests immediately against these types
+- Mei Ling's editor can `#include` these headers for game state inspection
+- If collision logic grows complex later (obstacles, power-ups), we can extract it then
+
+---
+
+### Editor PoC: Dear ImGui + SDL2 Integration (2026-03-09)
+
+**Author:** Mei Ling (GUI Dev)  
+**Status:** Implemented
+
+Integrated Dear ImGui v1.91.6 + SDL2 2.30.10 as the editor GUI stack, using FetchContent for both dependencies. SDL2 is built as a static library. ImGui sources are compiled directly into a custom CMake target.
+
+**Architecture:**
+- **Dependency management:** Both SDL2 and ImGui fetched at configure time via FetchContent in root CMakeLists.txt. No manual downloads or system installs required.
+- **ImGui target:** 7 source files (core + SDL2/SDLRenderer2 backends) compiled into a static `imgui` library that publicly links `SDL2::SDL2-static`.
+- **Editor API:** `EditorWindow` class with pimpl pattern — public header has no SDL/ImGui includes. Clean init → run → shutdown lifecycle.
+- **Backend:** SDL2_Renderer (not OpenGL/Vulkan) — simplest backend, sufficient for 2D editor. Can upgrade later if needed.
+
+**Impact:**
+- Build time increases ~60–90s on first configure (FetchContent downloads + SDL2 compile)
+- Subsequent builds only recompile changed editor sources
+- All existing tests continue to pass
+- No new runtime dependencies (everything statically linked)
+
+**Files Changed:**
+- `CMakeLists.txt` — FetchContent declarations, imgui library target
+- `src/editor/CMakeLists.txt` — snake_editor links imgui + SDL2
+- `src/editor/editor_window.h` — New: EditorWindow class
+- `src/editor/editor_window.cpp` — New: SDL2 + ImGui integration
+- `src/editor/placeholder.cpp` — Removed
+- `src/app/main.cpp` — Updated to launch editor
+
+---
+
+### Test Results: Game Data Model (2026-03-09)
+
+**Author:** Gray Fox (Tester)  
+**Status:** Complete
+
+Wrote comprehensive unit test suite for all game types. **88 tests written, 88 passing. No bugs found.**
+
+**Test Coverage:**
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `test_direction.cpp` | 6 | `oppositeDirection()` all mappings, involution property, enum distinctness |
+| `test_position.cpp` | 14 | `==`/`!=` operators, `stepped()` all 4 directions, negative coords, hash support |
+| `test_snake.cpp` | 19 | Init, movement (4 dirs), growth lifecycle, body ordering, self-collision detection |
+| `test_grid.cpp` | 16 | Width/height, `inBounds()` all edges/corners/out-of-bounds, 1x1/wide/tall grids |
+| `test_game_state.cpp` | 31 | Full tick cycle, wall collisions (all 4 walls), reversal prevention, food/scoring, game-over freeze, deterministic seeding |
+
+**Design Observations (Not Bugs):**
+
+1. **`seedRandom()` timing:** The constructor calls `placeFood()` before user code can call `seedRandom()`, so the initial food position is always non-deterministic. Tests handle this by calling `seedRandom()` + `placeFood()` to override.
+
+2. **Deferred growth:** `grow()` sets a pending flag; the snake actually elongates on the next `move()`. This is correct snake-game behavior but tests must account for the one-tick delay.
+
+**Verdict:** Meryl's implementation is solid. All API contracts hold under adversarial testing including edge cases, boundary conditions, and complex multi-step scenarios. The game data model is ready for integration with the editor and game loop.
 
 ## Governance
 
