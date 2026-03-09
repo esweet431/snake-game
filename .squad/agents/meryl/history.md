@@ -30,6 +30,17 @@ Initial setup complete.
 - **Build:** cmake is at `C:\Program Files\CMake\bin\cmake.exe`, needs PATH set in this env. MSVC/MSBuild builds fine.
 - **For Gray Fox:** All types are pure logic, no I/O. `GameState::seedRandom(seed)` enables deterministic test scenarios. Headers expose everything needed for unit testing.
 
+### 2026-03-09: Game Loop & SDL2 Rendering
+- **Architecture:** Two new classes in `src/game/`: `GameRenderer` (SDL2 window/renderer ownership, drawing) and `GameLoop` (event handling, fixed-timestep tick, game lifecycle).
+- **Public entry point:** `snake_game::runGame()` in `game_loop.h` — blocks until player quits. Returns 0 on clean exit. Can be called from `main()` when ready.
+- **SDL2 reuse:** Linked `snake_game_core` against `SDL2::SDL2-static` and `SDL2::SDL2main` — same targets Mei Ling uses. No duplicate FetchContent.
+- **Rendering (no TTF):** All drawing uses SDL2 primitives (filled rects, lines). Score is shown as dot indicators. Game over uses a dark overlay + red cross + blinking restart hint. No font dependency.
+- **Cell size:** 24px per cell. 20×20 grid = 480×520 window (40px score bar at bottom).
+- **Fixed timestep:** Starts at 150ms per tick, decreases by 3ms per food eaten, floors at 60ms. Feels like classic snake acceleration.
+- **Input:** Arrow keys + WASD for direction, R to restart after game over, ESC to quit.
+- **Key files:** `game_renderer.h/.cpp`, `game_loop.h/.cpp`
+- **Impact:** All 88 existing tests still pass. `snake_game_core` now depends on SDL2.
+
 ### 2026-03-09: First Steps Plan (from Otacon)
 - **Your Task:** Implement core game data model
 - **Deliverables:** 
@@ -44,3 +55,12 @@ Initial setup complete.
 ### 2026-03-09: Cross-Agent Status (End of Cycle)
 - **Mei Ling (GUI):** Dear ImGui + SDL2 integration complete. EditorWindow PoC with pimpl pattern, 1280x720 window rendering, event loop working. Can now `#include <game/game_state.h>` for state inspection and visualization.
 - **Gray Fox (Tester):** 88 comprehensive tests written and passing. Zero bugs found in your implementation. All API contracts validated under adversarial testing (edge cases, boundary conditions, complex multi-step scenarios). Test coverage includes all 5 types: Direction, Position, Snake, Grid, GameState.
+
+### 2026-03-09T2240: Cycle Complete — Game Loop & Rendering Shipped
+- **Game Loop & SDL2 Rendering:** Built `GameRenderer` (window/renderer ownership, grid/snake/food/score drawing) and `GameLoop` (SDL lifecycle, fixed-timestep 150–60ms, input handling). Entry point: `snake_game::runGame()`. Blocks until player quits.
+- **Integration:** `snake_game_core` now links SDL2::SDL2-static + SDL2::SDL2main (reuses Mei Ling's SDL2 FetchContent).
+- **Test Status:** All 88 existing tests pass. No breakage.
+- **Deliverables:** `game_renderer.h/.cpp`, `game_loop.h/.cpp` in `src/game/`. Game is now playable as standalone module.
+- **Cross-Agent:** Mei Ling delivered full level editor (4-panel UI, LevelData model, JSON I/O) in parallel. 88 tests still pass. Both agents on success path.
+- **Architectural Debt:** `snake_game_core` now depends on SDL2 (was pure logic pre-Meryl). Acceptable trade-off for gameplay.
+- **Next:** main.cpp or editor can call `snake_game::runGame()`. Editor can integrate game preview using GameRenderer.

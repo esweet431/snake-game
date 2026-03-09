@@ -22,6 +22,58 @@ Four-part plan to bootstrap the empty repository:
 
 ---
 
+### Game Loop & Rendering Architecture (2026-03-09)
+
+**Author:** Meryl (Game Dev)  
+**Status:** Implemented
+
+Built the playable game loop and SDL2 rendering pipeline. The game is a standalone module via `snake_game::runGame()`.
+
+**Architecture:**
+- **GameRenderer** — Owns SDL_Window/SDL_Renderer (RAII), draws grid/snake/food/score/game-over overlay. Cell size 24px, window 480×520. SDL2 primitives only (no TTF).
+- **GameLoop** — Manages SDL lifecycle, fixed-timestep (150ms start, -3ms/food, 60ms floor), input (arrows/WASD/R/ESC), state updates + rendering.
+- **CMake Integration** — `snake_game_core` links `SDL2::SDL2-static` and `SDL2::SDL2main` (reuses Mei Ling's SDL2 FetchContent).
+- **Entry Point** — `snake_game::runGame()` free function (simple, no main.cpp coupling).
+
+**Key Decisions:**
+1. No TTF — score/game-over rendered with primitives
+2. Renderer ⊥ Loop — enables swapping rendering without touching logic
+3. VSync + SDL_Delay(1) — frame pacing
+
+**Impact:** All 88 tests still pass. Game now playable.
+
+---
+
+### Level Editor Data Model & UI Architecture (2026-03-09)
+
+**Author:** Mei Ling (GUI Dev)  
+**Status:** Implemented
+
+Built full level editor with independent data model and multi-panel UI.
+
+**Data Model (LevelData):**
+- 2D grid of CellType (Empty, Wall, FoodSpawn, SnakeStart)
+- Enforces uniqueness: one FoodSpawn, one SnakeStart
+- Resize with preservation
+- JSON I/O (manual serialization, no external library)
+
+**UI Layout (4-panel fixed):**
+- **Toolbar** (left 200px) — tool selection, direction, grid size, zoom
+- **Grid Canvas** (center, fills) — click-to-place, pan, zoom, DrawList rendering
+- **Properties** (right 250px) — metadata, cell stats, hover info
+- **Status Bar** (bottom 28px) — last action, coordinates
+- **Menu** — New/Save/Load via modal popups
+
+**Key Decisions:**
+1. Editor-local types (not game model) — enables decoupling, future export/import
+2. Manual JSON I/O — zero deps, simple enough for our flat format
+3. Fixed panels — predictable layout
+4. Canvas with InvisibleButton + DrawList — clean input + clipping
+
+**Impact:** All 88 tests pass. Level designer ready.
+
+---
+
 ### Project Scaffold Architecture (2026-03-09)
 
 **Author:** Otacon (Lead)  
