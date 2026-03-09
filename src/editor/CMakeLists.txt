@@ -1,5 +1,6 @@
 add_library(snake_editor STATIC
     editor_window.cpp
+    level_data.cpp
 )
 
 target_include_directories(snake_editor PUBLIC
