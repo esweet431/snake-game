@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "assignments": [
+    {
+      "assignment_id": "snake-game-init-2026-03-09",
+      "universe": "Metal Gear Solid",
+      "created_at": "2026-03-09T22:16:00Z",
+      "agents": [
+        { "name": "Otacon", "role": "Lead" },
+        { "name": "Meryl", "role": "Game Dev" },
+        { "name": "Mei Ling", "role": "GUI Dev" },
+        { "name": "Gray Fox", "role": "Tester" }
+      ]
+    }
+  ]
+}

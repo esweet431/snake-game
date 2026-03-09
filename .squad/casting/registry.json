@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "persistent_name": "Otacon",
+      "role": "Lead",
+      "universe": "Metal Gear Solid",
+      "created_at": "2026-03-09T22:16:00Z",
+      "legacy_named": false,
+      "status": "active"
+    },
+    {
+      "persistent_name": "Meryl",
+      "role": "Game Dev",
+      "universe": "Metal Gear Solid",
+      "created_at": "2026-03-09T22:16:00Z",
+      "legacy_named": false,
+      "status": "active"
+    },
+    {
+      "persistent_name": "Mei Ling",
+      "role": "GUI Dev",
+      "universe": "Metal Gear Solid",
+      "created_at": "2026-03-09T22:16:00Z",
+      "legacy_named": false,
+      "status": "active"
+    },
+    {
+      "persistent_name": "Gray Fox",
+      "role": "Tester",
+      "universe": "Metal Gear Solid",
+      "created_at": "2026-03-09T22:16:00Z",
+      "legacy_named": false,
+      "status": "active"
+    }
+  ]
+}
