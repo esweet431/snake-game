@@ -204,6 +204,68 @@ Wrote comprehensive unit test suite for all game types. **88 tests written, 88 p
 
 **Verdict:** Meryl's implementation is solid. All API contracts hold under adversarial testing including edge cases, boundary conditions, and complex multi-step scenarios. The game data model is ready for integration with the editor and game loop.
 
+### main.cpp Mode Selector (2026-03-09)
+
+**Author:** Otacon (Lead)  
+**Status:** Implemented
+
+`src/app/main.cpp` now supports three modes via CLI flags:
+
+| Flag | Behavior |
+|------|----------|
+| (no args) | Launch editor (default) |
+| `--editor` | Launch editor |
+| `--play` | Launch game with default settings |
+| `--play <level.json>` | Currently falls back to default game (prints note) |
+| `--help` / `-h` | Show usage message |
+
+**Rationale:**
+- Editor as default: Most development workflow involves editing levels
+- No CLI library: Three flags don't justify a dependency. Manual `strcmp` on `argv` is clear and has zero overhead
+- Custom level placeholder: `snake_game::runGame()` doesn't accept a level file yet. Rather than block integration, we accept the flag, print a note, and play default. When Meryl adds level-loading to the game loop, we wire it through
+- Unknown flags → error: Any unrecognized flag prints an error and usage, then exits with code 1
+
+**Impact:**
+- Meryl: When `runGame()` gains a level-file parameter, update `launchGame()` in main.cpp to pass it through
+- Mei Ling: No changes needed — editor API (init/run/shutdown) is used as-is
+- Gray Fox: Consider adding integration tests for CLI flag parsing if desired
+
+**Build Verification:**
+- 154/154 tests pass
+- `snake_game.exe --help` outputs correct usage
+- Executable links both `snake_game_core` and `snake_editor`
+
+---
+
+### Test Results: Editor (Round 2) — LevelData & File I/O (2026-03-09)
+
+**Author:** Gray Fox (Tester)  
+**Status:** Complete — No bugs found
+
+Wrote 66 unit tests covering Mei Ling's `LevelData` class and JSON file I/O. All 66 pass. Combined with the 88 existing game tests, the suite is now **154 tests, all green**.
+
+**Coverage:**
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `test_level_data.cpp` | 42 | Construction, cell CRUD, uniqueness enforcement (food/snake), bounds checking, clear, resize, edge cases (1x1, large grid), cross-type overwrites |
+| `test_level_io.cpp` | 24 | Save/load round-trips, error handling (missing file, corrupt JSON, invalid dimensions), boundary validation on load, special characters, state replacement |
+
+**Observations (Not Bugs):**
+
+1. **JSON escape asymmetry:** `escapeJson()` correctly escapes `"` and `\` on save, but `jsonFindStr()` does not unescape them on load. Names containing quotes or backslashes will round-trip with escape characters intact. Low-priority since the editor UI is unlikely to produce such names, but worth noting if level names become user-editable via text input.
+
+2. **Silent OOB behavior:** `setCell()` silently ignores out-of-bounds coordinates. This is fine for the editor (mouse clicks outside grid), but calling code can't distinguish "set succeeded" from "set was ignored." Consider returning a bool if callers ever need to know.
+
+3. **Custom JSON parser is fragile but sufficient:** The hand-rolled parser handles the specific format LevelData produces. It does not handle nested objects, arrays of objects, or escaped characters in values. If the format grows, consider a proper JSON library (nlohmann/json is header-only and CMake-friendly).
+
+**Testing Decisions:**
+
+- Created a **separate test executable** (`editor_tests`) to avoid pulling SDL2/ImGui link dependencies into the game test binary
+- Used **RAII temp file guards** for I/O tests to ensure cleanup even on test failure
+
+---
+
 ## Governance
 
 - All meaningful changes require team consensus

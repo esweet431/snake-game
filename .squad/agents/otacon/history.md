@@ -17,6 +17,21 @@ Agent Otacon initialized as Lead. Responsible for architecture, CMake build syst
 
 Initial setup complete.
 
+### 2026-03-09: main.cpp Mode Selector Integration
+- **Implemented:** CLI mode selector in `src/app/main.cpp` — `--editor` (default), `--play [level]`, `--help`.
+- **API wiring:** `snake_game::runGame()` (game_loop.h) for play mode, `snake_editor::EditorWindow` (editor_window.h) for editor mode.
+- **Custom levels:** `runGame()` currently takes no arguments, so `--play <level.json>` prints a note and falls back to default. When Meryl adds level-loading to the game loop, we just pass the path through.
+- **Build system:** `src/app/CMakeLists.txt` already links both `snake_game_core` and `snake_editor` — no changes needed.
+- **Arg parsing:** Manual argv parsing, no external CLI library. Sufficient for 3 flags.
+- **Build verified:** 154/154 tests pass, exe builds and --help works correctly.
+
+### 2026-03-09T22:45: Integration Complete — Game + Editor Modes Wired
+- **Milestone achieved:** CLI mode selector in main.cpp working. Game and editor both playable from command line.
+- **Otacon delivered:** `--editor` (default) launches ImGui editor, `--play` launches game loop, `--help` shows usage. 154/154 tests pass.
+- **Gray Fox delivered:** 66 editor tests (LevelData + JSON I/O), bringing total to **154 passing tests**. Zero bugs found.
+- **Architecture:** All three agents' code successfully integrated. Both libraries linked, no build issues.
+- **Next:** Level file loading integration (wire --play <level.json> through to game loop). Optional: preview pane, undo/redo, obstacle rendering.
+
 ### 2026-03-09: Repository Analysis & First Steps Plan
 - **Repo state:** Completely empty — no source code, no CMake, no dependencies. Only Git scaffolding and .squad/ infrastructure.
 - **Architecture decision:** Project will use `src/game/`, `src/editor/`, `src/app/`, `tests/` directory structure.

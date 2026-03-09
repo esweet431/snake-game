@@ -64,3 +64,9 @@ Initial setup complete.
 - **Cross-Agent:** Mei Ling delivered full level editor (4-panel UI, LevelData model, JSON I/O) in parallel. 88 tests still pass. Both agents on success path.
 - **Architectural Debt:** `snake_game_core` now depends on SDL2 (was pure logic pre-Meryl). Acceptable trade-off for gameplay.
 - **Next:** main.cpp or editor can call `snake_game::runGame()`. Editor can integrate game preview using GameRenderer.
+
+### 2026-03-09T22:45: Integration Complete — Game Fully Wired to CLI
+- **Milestone achieved:** Game playable via `--play` mode from main.cpp. All 154 tests passing (88 game + 66 editor). No breakage in existing code.
+- **API integration:** main.cpp calls `snake_game::runGame()` for play mode. Blocks until player quits. Handles input (arrows/WASD/R/ESC).
+- **Cross-Agent:** Otacon wired CLI dispatcher. Gray Fox validated all code with 154 passing tests. Mei Ling's editor also playable via `--editor` (default).
+- **Next:** Level file loading integration. When `runGame()` gains level parameter, wire --play <level.json> through. Optional: game preview pane in editor.

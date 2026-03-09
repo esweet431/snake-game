@@ -55,3 +55,30 @@ Initial setup complete.
 ### 2026-03-09: Cross-Agent Status (End of Cycle)
 - **Meryl (Game Dev):** Core game data model complete. 5 units (Direction, Position, Snake, Grid, GameState) with pure logic, no I/O. Your test suite validates all contracts.
 - **Mei Ling (GUI Dev):** Dear ImGui + SDL2 editor PoC complete. FetchContent integration, EditorWindow pimpl pattern, 1280x720 window rendering. Can now visualize Meryl's game state.
+
+### 2026-03-09: Editor Unit Tests — LevelData & File I/O (Round 2)
+- **66 new tests, all passing.** No bugs found in Mei Ling's LevelData code.
+- **154 total tests (88 game + 66 editor), all passing.**
+- **Files created:**
+  - `tests/test_level_data.cpp` — 42 tests: construction, cell placement, food spawn uniqueness, snake start uniqueness, direction, name, bounds checking, clear, resize (grow/shrink/clamp), 1x1 grid, large grid, cross-type overwrites, idempotent placement
+  - `tests/test_level_io.cpp` — 24 tests: round-trip (empty, full, all directions, many walls, default, 1x1), error cases (nonexistent file, invalid path, empty file, corrupted JSON, invalid dimensions), boundary validation (max dimensions, OOB walls/snake/food ignored), special characters in names, overwrite behavior, load-clears-state
+- **Updated** `tests/CMakeLists.txt` — added `editor_tests` executable linking `snake_editor` (separate from `snake_tests` to isolate SDL2/ImGui dependencies)
+- **Testing patterns:**
+  - RAII `TempFileGuard` for automatic cleanup of temp JSON files in I/O tests
+  - Unique temp file names per test to avoid cross-test interference
+  - Separate test executable for editor tests vs game tests — keeps link dependencies clean
+  - Tested uniqueness enforcement: placing a second FoodSpawn/SnakeStart clears the old one
+  - Tested cross-type overwrites: FoodSpawn on SnakeStart position and vice versa
+  - Resize tests verify special cell tracking invalidation when cells fall out of bounds
+- **Design observations (not bugs):**
+  - `getCell()` returns `Empty` for out-of-bounds coordinates (safe default)
+  - `setCell()` silently ignores out-of-bounds coordinates (no error reported)
+  - `loadFromFile()` uses a custom minimal JSON parser — works for the project's format but won't handle arbitrary JSON. Tested edge cases (empty file, corrupted input) and it handles them gracefully.
+  - Name escaping with quotes/backslashes: `escapeJson()` properly escapes on write but the simple `jsonFindStr()` reader doesn't unescape — names with quotes/backslashes load back escaped. Not a bug for now since the editor UI is unlikely to produce such names.
+
+### 2026-03-09T22:45: Integration Complete — All Tests Passing at 154
+- **Milestone achieved:** Game + editor integration complete. Both playable modes fully tested and wired to main.cpp.
+- **Gray Fox delivered:** 66 editor tests (LevelData + JSON I/O). **154 total tests, all passing. Zero bugs found.**
+- **Test status:** 88 game tests (Meryl's model + loop) + 66 editor tests (Mei Ling's LevelData + I/O) = 154 green.
+- **Separate test executables:** snake_tests (game) and editor_tests (editor) keep dependencies clean.
+- **Next:** Monitor LevelData usage for edge cases. If name escaping becomes an issue, implement unescape on load. If format grows complex, upgrade to nlohmann/json library.

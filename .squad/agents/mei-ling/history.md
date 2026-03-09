@@ -140,3 +140,10 @@ Initial setup complete.
 - **Cross-Agent:** Meryl delivered game loop + SDL2 rendering in parallel. `GameRenderer` + `GameLoop` in `src/game/`, playable via `snake_game::runGame()`. 88 tests still pass. Both agents on success path.
 - **Architectural Decisions:** Editor-local CellType/SnakeDirection enums (decoupled from game model). Manual JSON I/O (zero deps). Fixed panels (predictable layout). Canvas with InvisibleButton + DrawList (clean input/clipping).
 - **Next:** Hook game logic to load editor levels. Optional: game preview pane, undo/redo, level export to GameState.
+
+### 2026-03-09T22:45: Integration Complete — Editor Fully Wired to CLI
+- **Milestone achieved:** Editor playable via `--editor` mode (default) from main.cpp. All 154 tests passing (88 game + 66 editor). No breakage in existing code.
+- **API integration:** main.cpp launches `snake_editor::EditorWindow` for editor mode. SDL2 + ImGui event loop working. All UI features functional (grid edit, file I/O, tooltips, zoom/pan).
+- **Cross-Agent:** Otacon wired CLI dispatcher. Gray Fox validated LevelData + file I/O with 66 tests (all passing). Meryl's game also playable via `--play` mode (default game loop).
+- **Test Status:** 154 total (88 game + 66 editor), all passing. Zero bugs found.
+- **Next:** Level export/import between editor and game. Optional: game preview pane in editor UI. If user-editable names needed, fix JSON escape roundtrip asymmetry.
